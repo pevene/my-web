@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诚信考试 - 找违禁品</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #1a365d;
+            --red: #e53e3e;
+            --red-light: #fed7d7;
+            --green: #38a169;
+            --green-light: #c6f6d5;
+            --white: #ffffff;
+            --gray-light: #f7fafc;
+            --gray: #4a5568;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(180deg, var(--navy) 0%, #e2e8f0 15%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+        
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--navy) 0%, #2c5282 100%);
+            color: var(--white);
+            padding: 16px;
+            text-align: center;
+            border-radius: 16px 16px 0 0;
+        }
+        
+        .header h1 { font-size: 1.25rem; font-weight: 700; }
+        .header p { font-size: 0.7rem; color: #d69e2e; font-weight: 700; letter-spacing: 2px; margin-top: 3px; }
+        
+        .card {
+            background: var(--white);
+            border-radius: 0 0 16px 16px;
+            padding: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        .intro {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--gray);
+            margin-bottom: 10px;
+        }
+        
+        /* Scene Container - 竖版图片优化 */
+        .scene-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto 12px;
+            background-image: url('file:///D:/嘉庚/考场清理互动/竖版清理前.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-color: #f0f0f0;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            min-height: 600px;
+        }
+        
+        /* Hotspots - invisible clickable areas */
+        .hotspot {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0);
+            border: 2px solid transparent;
+        }
+        
+        .hotspot:hover {
+            transform: scale(1.15);
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+        }
+        
+        .hotspot.found {
+            background: rgba(56, 161, 105, 0.4);
+            border: 2px solid var(--green);
+        }
+        
+        .hotspot.forbidden {
+            background: rgba(229, 62, 62, 0.4);
+            border: 2px solid var(--red);
+        }
+        
+        /* Hotspot positions - 根据用户提供的最新精确坐标（竖版图片） */
+        /* 1. 眼镜 - 距顶部 25%，距左侧 43% */
+        .hs-glasses {
+            top: 25%;
+            left: 43%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+        }
+        
+        /* 2. 耳机 - 距顶部 28%，距左侧 65% */
+        .hs-earbuds {
+            top: 28%;
+            left: 65%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+        }
+        
+        /* 3. 笔 - 距顶部 50%，距左侧 55% */
+        .hs-pen {
+            top: 50%;
+            left: 55%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+        }
+        
+        /* 4. 证件 - 距顶部 60%，距左侧 33% */
+        .hs-idcard {
+            top: 60%;
+            left: 33%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+        }
+        
+        /* 5. 复习材料 - 距顶部 60%，距左侧 62% */
+        .hs-notes {
+            top: 60%;
+            left: 62%;
+            transform: translate(-50%, -50%);
+            width: 55px;
+            height: 55px;
+        }
+        
+        /* 6. 手环 - 距顶部 67%，距左侧 75% */
+        .hs-wristband {
+            top: 67%;
+            left: 75%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+        }
+        
+        /* 7. 手机 - 距顶部 82%，距左侧 67% */
+        .hs-phone {
+            top: 82%;
+            left: 67%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+        }
+        
+        /* Item icons */
+        .hotspot-icon {
+            font-size: 1.8rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .hotspot:hover .hotspot-icon {
+            opacity: 1;
+        }
+        
+        /* Hint box */
+        .hint-box {
+            background: var(--gray-light);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .hint-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 5px;
+        }
+        
+        .hint-text {
+            font-size: 0.7rem;
+            color: var(--gray);
+            line-height: 1.4;
+        }
+        
+        /* Progress */
+        .progress {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: var(--gray-light);
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .progress-num {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--navy);
+        }
+        
+        .progress-label {
+            font-size: 0.7rem;
+            color: var(--gray);
+        }
+        
+        /* Button */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: var(--navy);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        
+        .btn:hover { background: #2c5282; }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            padding: 16px 22px;
+            border-radius: 12px;
+            z-index: 100;
+            opacity: 0;
+            transition: all 0.3s;
+            pointer-events: none;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            text-align: center;
+            color: white;
+            max-width: 240px;
+        }
+        
+        .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .toast.bad { background: var(--red); }
+        .toast.good { background: var(--green); }
+        .toast.ok { background: #718096; }
+        
+        .toast-icon { font-size: 1.8rem; display: block; margin-bottom: 6px; }
+        .toast-text { font-size: 0.9rem; }
+        .toast-text strong { display: block; margin-bottom: 4px; }
+        
+        .footer {
+            text-align: center;
+            color: var(--red);
+            font-size: 0.7rem;
+            margin-top: 10px;
+            padding: 8px;
+            background: var(--red-light);
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        
+        .note {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #718096;
+            margin-top: 8px;
+            padding: 8px;
+            background: #edf2f7;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🕵️ 找违禁品</h1>
+            <p>你 能 找 到 几 个 ？</p>
+        </div>
+        
+        <div class="card">
+            <p class="intro">点击图中所有不能带进考场的物品</p>
+            
+            <!-- Scene with background image -->
+            <div class="scene-container" id="scene">
+                <!-- Hotspots - 根据精确坐标 -->
+                
+                <!-- 1. 眼镜 -->
+                <div class="hotspot hs-glasses" data-item="glasses" onclick="checkItem(this, 'glasses')">
+                    <span class="hotspot-icon">🕶️</span>
+                </div>
+                
+                <!-- 2. 耳机 -->
+                <div class="hotspot hs-earbuds" data-item="earbuds" onclick="checkItem(this, 'earbuds')">
+                    <span class="hotspot-icon">🎧</span>
+                </div>
+                
+                <!-- 3. 笔 -->
+                <div class="hotspot hs-pen" data-item="pen" onclick="checkItem(this, 'pen')">
+                    <span class="hotspot-icon">✏️</span>
+                </div>
+                
+                <!-- 4. 证件 -->
+                <div class="hotspot hs-idcard" data-item="idcard" onclick="checkItem(this, 'idcard')">
+                    <span class="hotspot-icon">🪪</span>
+                </div>
+                
+                <!-- 5. 复习材料 -->
+                <div class="hotspot hs-notes" data-item="notes" onclick="checkItem(this, 'notes')">
+                    <span class="hotspot-icon">📄</span>
+                </div>
+                
+                <!-- 6. 手环 -->
+                <div class="hotspot hs-wristband" data-item="wristband" onclick="checkItem(this, 'wristband')">
+                    <span class="hotspot-icon">⌚</span>
+                </div>
+                
+                <!-- 7. 手机 -->
+                <div class="hotspot hs-phone" data-item="phone" onclick="checkItem(this, 'phone')">
+                    <span class="hotspot-icon">📱</span>
+                </div>
+            </div>
+            
+            <div class="note">
+                💡 提示：鼠标悬停在物品上会显示图标，点击即可检查
+            </div>
+            
+            <div class="hint-box">
+                <div class="hint-title">📌 找物品小提示</div>
+                <div class="hint-text">
+                    🛑 不能带：眼镜、耳机、复习材料、手环、手机<br>
+                    ✅ 必须带：笔、证件
+                </div>
+            </div>
+            
+            <div class="progress">
+                <div>
+                    <span class="progress-label">违禁品已排查</span><br>
+                    <span class="progress-num" id="found">0</span>/<span>5</span>
+                </div>
+                <div style="text-align:right;">
+                    <span class="progress-label">必须品已备好</span><br>
+                    <span class="progress-num" id="required">0</span>/<span>2</span>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="finishGame()">🎯 检查完毕</button>
+        </div>
+        
+        <div class="footer">⚠️ "我不知道" ≠ "没关系" 带进去了，照样算违规！</div>
+    </div>
+    
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <span class="toast-icon" id="t-icon">🛑</span>
+        <div class="toast-text" id="t-msg"></div>
+    </div>
+    
+    <script>
+        const items = {
+            'glasses': { name: '智能眼镜', msg: '能录音录像，不能带进考场！', forbidden: true },
+            'earbuds': { name: '蓝牙耳机', msg: '无线耳机不能带进考场！', forbidden: true },
+            'pen': { name: '笔', msg: '笔是必须带的！', forbidden: false },
+            'idcard': { name: '证件', msg: '身份证/校园卡，必须带！', forbidden: false },
+            'notes': { name: '复习材料', msg: '任何复习资料都不能带！', forbidden: true },
+            'wristband': { name: '智能手环', msg: '能存储联网，不能带进考场！', forbidden: true },
+            'phone': { name: '手机', msg: '必须关机放指定位置！', forbidden: true }
+        };
+        
+        let forbiddenFound = new Set();
+        let requiredFound = new Set();
+        let clicked = new Set();
+        
+        function checkItem(el, itemKey) {
+            if (clicked.has(itemKey)) return;
+            clicked.add(itemKey);
+            
+            const item = items[itemKey];
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('t-icon');
+            const msg = document.getElementById('t-msg');
+            
+            if (item.forbidden) {
+                el.classList.add('forbidden');
+                forbiddenFound.add(itemKey);
+                
+                toast.className = 'toast show bad';
+                icon.textContent = '🛑';
+                msg.innerHTML = `<strong>${item.name}</strong><br>${item.msg}`;
+            } else {
+                el.classList.add('found');
+                requiredFound.add(itemKey);
+                
+                toast.className = 'toast show ok';
+                icon.textContent = '✅';
+                msg.innerHTML = `<strong>${item.name}</strong><br>${item.msg}`;
+            }
+            
+            setTimeout(() => toast.classList.remove('show'), 2200);
+            
+            // Update count
+            const uniqueForbidden = new Set();
+            const uniqueRequired = new Set();
+            document.querySelectorAll('.hotspot.forbidden').forEach(el => {
+                uniqueForbidden.add(el.dataset.item);
+            });
+            document.querySelectorAll('.hotspot.found').forEach(el => {
+                uniqueRequired.add(el.dataset.item);
+            });
+            document.getElementById('found').textContent = uniqueForbidden.size;
+            document.getElementById('required').textContent = uniqueRequired.size;
+        }
+        
+        function finishGame() {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('t-icon');
+            const msg = document.getElementById('t-msg');
+            
+            // Count unique forbidden items found
+            const uniqueForbidden = new Set();
+            const uniqueRequired = new Set();
+            document.querySelectorAll('.hotspot.forbidden').forEach(el => {
+                uniqueForbidden.add(el.dataset.item);
+            });
+            document.querySelectorAll('.hotspot.found').forEach(el => {
+                uniqueRequired.add(el.dataset.item);
+            });
+            
+            if (uniqueForbidden.size < 5) {
+                toast.className = 'toast show bad';
+                icon.textContent = '⏰';
+                msg.innerHTML = `<strong>还差${5 - uniqueForbidden.size}个违禁品没找到！</strong><br>再仔细看看图中各个位置`;
+            } else if (uniqueRequired.size < 2) {
+                toast.className = 'toast show bad';
+                icon.textContent = '⏰';
+                msg.innerHTML = `<strong>必须带的物品还没检查完！</strong><br>笔和证件一定要带`;
+            } else {
+                toast.className = 'toast show good';
+                icon.textContent = '🎉';
+                msg.innerHTML = `<strong>全部检查完毕！</strong><br>考前这样检查一遍就对了！`;
+            }
+            
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+    </script>
+</body>
+</html>
